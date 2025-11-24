@@ -1,13 +1,25 @@
-FROM python:3.13.5
+# ========= ETAPA 1: BUILDER =========
+FROM python:3.13-slim AS builder
 
 WORKDIR /usr/src/app
 
-COPY requirements.txt ./
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    && rm -rf /var/lib/apt/lists/*
 
-RUN pip install -r requirements.txt
+COPY requirements.txt .
 
-COPY . .
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY app.py .
+
+# ========= ETAPA 2: RUNTIME =========
+FROM python:3.13-slim AS runtime
+
+WORKDIR /usr/src/app
+
+COPY --from=builder /usr/src/app /usr/src/app
 
 EXPOSE 5000
 
-CMD  ["python", "app.py"]
+CMD ["python", "app.py"]
